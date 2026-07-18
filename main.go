@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"compress/zlib"
 	"encoding/base64"
 	"fmt"
@@ -14,73 +15,123 @@ import (
 	"github.com/tidwall/gjson"
 )
 
-func getMapcode() string {
+func getMapcode() (string, error) {
 	var mapcode string
 	fmt.Println("请输入地图码: ")
 	fmt.Scanln(&mapcode)
 
-	mapcode = strings.ReplaceAll(mapcode,"-","")
-	return mapcode
+	mapcode = strings.ReplaceAll(mapcode, "-", "")
+	return mapcode, nil
 }
 
 const baseUrl string = "https://make.fangam.es/api/v1/map"
 
-
-func getMapID(mapcode string) int64 {
+func getMapID(mapcode string) (int64, error) {
 	params := url.Values{}
-	params.Add("code",mapcode)
+	params.Add("code", mapcode)
 	fullURL := baseUrl + "?" + params.Encode()
 
 	resp, err := http.Get(fullURL)
 	if err != nil {
-		fmt.Println("请求失败：", err)
-		return 0
+		return 0, fmt.Errorf("请求失败: %w", err)
 	}
 
 	defer resp.Body.Close()
-	body , _ := io.ReadAll(resp.Body)
 
-	mapID := gjson.GetBytes(body,"0.ID").Int()
-	return mapID
+	if resp.StatusCode != http.StatusOK {
+		return 0, fmt.Errorf("状态码异常: %d", resp.StatusCode)
+	}
+
+	body, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return 0, fmt.Errorf("响应读取失败: %w", err)
+	}
+
+	mapID := gjson.GetBytes(body, "0.ID").Int()
+	if mapID == 0 {
+		return 0, fmt.Errorf("未找到地图ID, 请检查code")
+	}
+	return mapID, nil
 }
 
-func getMapData(mapID int64) string {
-	fullURL , _ := url.JoinPath(baseUrl, strconv.FormatInt(mapID,10))
+func getMapData(mapID int64) (string, error) {
+	fullURL, err := url.JoinPath(baseUrl, strconv.FormatInt(mapID, 10))
+	if err != nil {
+		return "", fmt.Errorf("url拼接失败: %w", err)
+	}
 
 	resp, err := http.Get(fullURL)
 	if err != nil {
-		fmt.Println("请求失败：", err)
-		return ""
+		return "", fmt.Errorf("请求失败: %w", err)
+	}
+	defer resp.Body.Close()
+
+	body, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return "", fmt.Errorf("响应读取失败: %w", err)
 	}
 
-	defer resp.Body.Close()
-	body, _ := io.ReadAll(resp.Body)
+	rawMapData := gjson.GetBytes(body, "MapData").String()
 
-	rawMapData := gjson.GetBytes(body,"MapData").String()
-
-	return rawMapData
+	return rawMapData, nil
 }
 
-func encodeMapData(rawMapData string) []byte {
-	decoded, _ := base64.StdEncoding.DecodeString(rawMapData)
-	unzip, _ := zlib.NewReader(strings.NewReader(string(decoded)))
-	rawXML, _ := io.ReadAll(unzip)
-	unzip.Close()
+func encodeMapData(rawMapData string) ([]byte, error) {
+	decoded, err := base64.StdEncoding.DecodeString(rawMapData)
+	if err != nil {
+		return nil, fmt.Errorf("base64解码失败: %w", err)
+	}
 
-	return rawXML
+	unzip, err := zlib.NewReader(bytes.NewReader(decoded))
+	if err != nil {
+		return nil, fmt.Errorf("mapdata解压失败: %w", err)
+	}
+
+	defer unzip.Close()
+
+	rawXML, err := io.ReadAll(unzip)
+	if err != nil {
+		return nil, fmt.Errorf("mapdata读取失败: %w", err)
+	}
+
+	return rawXML, nil
 }
 
-func saveMapData(mapData []byte) {
-	os.WriteFile("download.map", mapData, 0644)
+func saveMapData(mapData []byte) error {
+	return os.WriteFile("download.map", mapData, 0644)
 
 }
 
 func main() {
-	mapcode := getMapcode()
-	mapID := getMapID(mapcode)
-	rawMapdata := getMapData(mapID)
-	mapData := encodeMapData(rawMapdata)
-	saveMapData(mapData)
+	mapcode, err := getMapcode()
+	if err != nil {
+		fmt.Println("MapCode获取失败: ", err)
+		return
+	}
+
+	mapID, err := getMapID(mapcode)
+	if err != nil {
+		fmt.Println("ID获取失败: ", err)
+		return
+	}
+
+	rawMapdata, err := getMapData(mapID)
+	if err != nil {
+		fmt.Println("MapData获取失败: ", err)
+		return
+	}
+
+	mapData, err := encodeMapData(rawMapdata)
+	if err != nil {
+		fmt.Println("地图解码失败: ", err)
+		return
+	}
+
+	err = saveMapData(mapData)
+	if err != nil {
+		fmt.Println("地图保存失败: ", err)
+		return
+	}
 
 	fmt.Println("按下Enter键退出...")
 	fmt.Scanln()
