@@ -9,11 +9,26 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"regexp"
 	"strconv"
 	"strings"
 
 	"github.com/tidwall/gjson"
 )
+
+var mapcodePattern = regexp.MustCompile(`^[A-Za-z1-9]{8}$`)
+
+func validateMapcode(mapcode string) error {
+	if len(mapcode) == 0 {
+		return fmt.Errorf("地图码不能为空")
+	}
+
+	if !mapcodePattern.MatchString(mapcode) {
+		return fmt.Errorf("地图码格式错误")
+	}
+
+	return nil
+}
 
 func getMapcode() (string, error) {
 	var mapcode string
@@ -21,6 +36,11 @@ func getMapcode() (string, error) {
 	fmt.Scanln(&mapcode)
 
 	mapcode = strings.ReplaceAll(mapcode, "-", "")
+	err := validateMapcode(mapcode)
+	if err != nil {
+		return "", fmt.Errorf("输入不合法: %w", err)
+	}
+
 	return mapcode, nil
 }
 
