@@ -55,7 +55,6 @@ func getMapID(mapcode string) (int64, error) {
 	if err != nil {
 		return 0, fmt.Errorf("请求失败: %w", err)
 	}
-
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK {
@@ -86,12 +85,19 @@ func getMapData(mapID int64) (string, error) {
 	}
 	defer resp.Body.Close()
 
+	if resp.StatusCode != http.StatusOK {
+		return "", fmt.Errorf("状态码异常: %d", resp.StatusCode)
+	}
+
 	body, err := io.ReadAll(resp.Body)
 	if err != nil {
 		return "", fmt.Errorf("响应读取失败: %w", err)
 	}
 
 	rawMapData := gjson.GetBytes(body, "MapData").String()
+	if rawMapData == "" {
+		return "", fmt.Errorf("未找到地图数据")
+	}
 
 	return rawMapData, nil
 }
