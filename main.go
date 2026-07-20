@@ -12,6 +12,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/tidwall/gjson"
 )
@@ -46,12 +47,14 @@ func getMapcode() (string, error) {
 
 const baseUrl string = "https://make.fangam.es/api/v1/map"
 
+var httpClient = &http.Client{Timeout: 10 * time.Second}
+
 func getMapID(mapcode string) (int64, error) {
 	params := url.Values{}
 	params.Add("code", mapcode)
 	fullURL := baseUrl + "?" + params.Encode()
 
-	resp, err := http.Get(fullURL)
+	resp, err := httpClient.Get(fullURL)
 	if err != nil {
 		return 0, fmt.Errorf("请求失败: %w", err)
 	}
@@ -79,7 +82,7 @@ func getMapData(mapID int64) (string, error) {
 		return "", fmt.Errorf("url拼接失败: %w", err)
 	}
 
-	resp, err := http.Get(fullURL)
+	resp, err := httpClient.Get(fullURL)
 	if err != nil {
 		return "", fmt.Errorf("请求失败: %w", err)
 	}
