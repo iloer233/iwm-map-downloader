@@ -96,7 +96,7 @@ func getMapData(mapID int64) (string, error) {
 	return rawMapData, nil
 }
 
-func encodeMapData(rawMapData string) ([]byte, error) {
+func decodeMapData(rawMapData string) ([]byte, error) {
 	decoded, err := base64.StdEncoding.DecodeString(rawMapData)
 	if err != nil {
 		return nil, fmt.Errorf("base64解码失败: %w", err)
@@ -141,7 +141,7 @@ func main() {
 		return
 	}
 
-	mapData, err := encodeMapData(rawMapdata)
+	mapData, err := decodeMapData(rawMapdata)
 	if err != nil {
 		fmt.Println("地图解码失败: ", err)
 		return
