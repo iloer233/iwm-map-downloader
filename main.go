@@ -131,37 +131,49 @@ func saveMapData(mapData []byte) error {
 
 }
 
-func main() {
+func run() error {
 	mapcode, err := getMapcode()
 	if err != nil {
 		fmt.Println("MapCode获取失败: ", err)
-		return
+		return err
 	}
 
 	mapID, err := getMapID(mapcode)
 	if err != nil {
 		fmt.Println("ID获取失败: ", err)
-		return
+		return err
 	}
 
 	rawMapdata, err := getMapData(mapID)
 	if err != nil {
 		fmt.Println("MapData获取失败: ", err)
-		return
+		return err
 	}
 
 	mapData, err := decodeMapData(rawMapdata)
 	if err != nil {
 		fmt.Println("地图解码失败: ", err)
-		return
+		return err
 	}
 
 	err = saveMapData(mapData)
 	if err != nil {
 		fmt.Println("地图保存失败: ", err)
-		return
+		return err
 	}
 
+	return nil
+}
+
+func main() {
+	for {
+		err := run()
+		if err == nil {
+			break
+		}
+	}
+
+	fmt.Println("程序运行结束")
 	fmt.Println("按下Enter键退出...")
 	fmt.Scanln()
 }
