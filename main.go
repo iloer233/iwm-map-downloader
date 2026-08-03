@@ -126,9 +126,9 @@ func decodeMapData(rawMapData string) ([]byte, error) {
 	return rawXML, nil
 }
 
-func saveMapData(mapData []byte) error {
-	return os.WriteFile("download.map", mapData, 0644)
-
+func saveMapData(mapData []byte, mapcode string) error {
+	file_name := mapcode + ".map"
+	return os.WriteFile(file_name, mapData, 0644)
 }
 
 func run() error {
@@ -156,7 +156,7 @@ func run() error {
 		return err
 	}
 
-	err = saveMapData(mapData)
+	err = saveMapData(mapData, mapcode)
 	if err != nil {
 		fmt.Println("地图保存失败: ", err)
 		return err
