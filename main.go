@@ -47,7 +47,7 @@ func getMapcode() (string, error) {
 	return mapcode, nil
 }
 
-const baseUrl string = "https://make.fangam.es/api/v1/map"
+var baseUrl string = "https://make.fangam.es/api/v1/map"
 
 var httpClient = &http.Client{Timeout: 10 * time.Second}
 
