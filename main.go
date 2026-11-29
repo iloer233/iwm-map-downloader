@@ -10,42 +10,11 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
-	"regexp"
 	"strconv"
-	"strings"
 	"time"
 
 	"github.com/tidwall/gjson"
 )
-
-var mapcodePattern = regexp.MustCompile(`^[A-Za-z1-9]{8}$`)
-
-func validateMapcode(mapcode string) error {
-	if len(mapcode) == 0 {
-		return fmt.Errorf("地图码不能为空")
-	}
-
-	if !mapcodePattern.MatchString(mapcode) {
-		return fmt.Errorf("地图码格式错误")
-	}
-
-	return nil
-}
-
-func getMapcode() (string, error) {
-	var mapcode string
-	fmt.Println("请输入地图码（8位，由数字1-9和字母A-Z组成，可用 '-' 分隔）: ")
-	fmt.Print(">")
-	fmt.Scanln(&mapcode)
-
-	mapcode = strings.ReplaceAll(mapcode, "-", "")
-	err := validateMapcode(mapcode)
-	if err != nil {
-		return "", fmt.Errorf("输入不合法: %w", err)
-	}
-
-	return mapcode, nil
-}
 
 var baseUrl string = "https://make.fangam.es/api/v1/map"
 
@@ -202,5 +171,5 @@ func main() {
 
 	fmt.Println("程序运行结束")
 	fmt.Println("按下Enter键退出...")
-	fmt.Scanln()
+	readLine()
 }
