@@ -6,78 +6,9 @@ import (
 	"encoding/base64"
 	"fmt"
 	"io"
-	"net/http"
-	"net/url"
 	"os"
 	"path/filepath"
-	"strconv"
-	"time"
-
-	"github.com/tidwall/gjson"
 )
-
-var baseUrl string = "https://make.fangam.es/api/v1/map"
-
-var httpClient = &http.Client{Timeout: 10 * time.Second}
-
-func getMapID(mapcode string) (int64, string, error) {
-	params := url.Values{}
-	params.Add("code", mapcode)
-	fullURL := baseUrl + "?" + params.Encode()
-
-	resp, err := httpClient.Get(fullURL)
-	if err != nil {
-		return 0, "", fmt.Errorf("请求失败: %w", err)
-	}
-	defer resp.Body.Close()
-
-	if resp.StatusCode != http.StatusOK {
-		return 0, "", fmt.Errorf("状态码异常: %d", resp.StatusCode)
-	}
-
-	body, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return 0, "", fmt.Errorf("响应读取失败: %w", err)
-	}
-
-	mapID := gjson.GetBytes(body, "0.ID").Int()
-	if mapID == 0 {
-		return 0, "", fmt.Errorf("未找到地图ID, 请检查地图码")
-	}
-
-	// 为了保存地图提示能获取mapName，临时加个返回值
-	mapName := gjson.GetBytes(body, "0.Name").String()
-	return mapID, mapName, nil
-}
-
-func getMapData(mapID int64) (string, error) {
-	fullURL, err := url.JoinPath(baseUrl, strconv.FormatInt(mapID, 10))
-	if err != nil {
-		return "", fmt.Errorf("url拼接失败: %w", err)
-	}
-
-	resp, err := httpClient.Get(fullURL)
-	if err != nil {
-		return "", fmt.Errorf("请求失败: %w", err)
-	}
-	defer resp.Body.Close()
-
-	if resp.StatusCode != http.StatusOK {
-		return "", fmt.Errorf("状态码异常: %d", resp.StatusCode)
-	}
-
-	body, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return "", fmt.Errorf("响应读取失败: %w", err)
-	}
-
-	rawMapData := gjson.GetBytes(body, "MapData").String()
-	if rawMapData == "" {
-		return "", fmt.Errorf("未找到地图数据")
-	}
-
-	return rawMapData, nil
-}
 
 func decodeMapData(rawMapData string) ([]byte, error) {
 	decoded, err := base64.StdEncoding.DecodeString(rawMapData)
@@ -123,15 +54,15 @@ func run() error {
 	}
 
 	fmt.Println("正在搜索地图...")
-	mapID, mapName, err := getMapID(mapcode)
+	meta, err := getMapMeta(mapcode)
 	if err != nil {
 		fmt.Println("ID获取失败: ", err)
 		return err
 	}
-	fmt.Printf("成功获取地图: \"%s\"\n", mapName)
+	fmt.Printf("成功获取地图: \"%s\"\n", meta.Name)
 
 	fmt.Println("正在拉取地图数据...")
-	rawMapdata, err := getMapData(mapID)
+	rawMapdata, err := getMapData(meta.ID)
 	if err != nil {
 		fmt.Println("MapData获取失败: ", err)
 		return err
@@ -151,7 +82,7 @@ func run() error {
 	}
 
 	fmt.Println("\n==================================")
-	fmt.Printf("\n地图 %s 下载完成！\n", mapName)
+	fmt.Printf("\n地图 %s 下载完成！\n", meta.Name)
 
 	return nil
 }
