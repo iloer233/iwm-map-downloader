@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"compress/zlib"
 	"encoding/base64"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -96,6 +97,10 @@ func main() {
 		err := run()
 		if err == nil {
 			break
+		}
+		if errors.Is(err, io.EOF) {
+			fmt.Println("\n程序已结束")
+			return
 		}
 		fmt.Println("请重新输入！")
 	}

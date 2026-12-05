@@ -9,9 +9,9 @@ import (
 	"strings"
 )
 
-func readLine() (string, error) {
-	scanner := bufio.NewScanner(os.Stdin)
+var scanner = bufio.NewScanner(os.Stdin)
 
+func readLine() (string, error) {
 	if !scanner.Scan() {
 		if err := scanner.Err(); err != nil {
 			return "", err
