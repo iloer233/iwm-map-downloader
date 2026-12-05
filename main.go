@@ -40,7 +40,7 @@ func saveMapData(mapData []byte, mapcode string) error {
 	}
 	absPath, err := filepath.Abs(fileName)
 	if err == nil {
-		fmt.Printf("文件已保存至：%s\n", absPath)
+		fmt.Printf("文件已保存至: %s\n", absPath)
 	}
 	return nil
 }
@@ -83,7 +83,7 @@ func run() error {
 	}
 
 	fmt.Println("\n==================================")
-	fmt.Printf("\n地图 %s 下载完成！\n", meta.Name)
+	fmt.Printf("\n地图 %s 下载完成! \n", meta.Name)
 
 	return nil
 }
@@ -102,7 +102,7 @@ func main() {
 			fmt.Println("\n程序已结束")
 			return
 		}
-		fmt.Println("请重新输入！")
+		fmt.Println("请重新输入! ")
 	}
 
 	fmt.Println("程序运行结束")
