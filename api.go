@@ -24,19 +24,9 @@ func getMapMeta(mapcode string) (mapMeta, error) {
 	params.Add("code", mapcode)
 	fullURL := baseURL + "?" + params.Encode()
 
-	resp, err := httpClient.Get(fullURL)
+	body, err := fetchMapJSON(fullURL)
 	if err != nil {
-		return mapMeta{}, fmt.Errorf("请求失败: %w", err)
-	}
-	defer resp.Body.Close()
-
-	if resp.StatusCode != http.StatusOK {
-		return mapMeta{}, fmt.Errorf("状态码异常: %d", resp.StatusCode)
-	}
-
-	body, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return mapMeta{}, fmt.Errorf("响应读取失败: %w", err)
+		return mapMeta{}, fmt.Errorf("搜索地图失败: %w", err)
 	}
 
 	meta := mapMeta{
@@ -57,19 +47,9 @@ func getMapData(mapID int64) (string, error) {
 		return "", fmt.Errorf("url拼接失败: %w", err)
 	}
 
-	resp, err := httpClient.Get(fullURL)
+	body, err := fetchMapJSON(fullURL)
 	if err != nil {
-		return "", fmt.Errorf("请求失败: %w", err)
-	}
-	defer resp.Body.Close()
-
-	if resp.StatusCode != http.StatusOK {
-		return "", fmt.Errorf("状态码异常: %d", resp.StatusCode)
-	}
-
-	body, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return "", fmt.Errorf("响应读取失败: %w", err)
+		return "", fmt.Errorf("拉取地图数据失败: %w", err)
 	}
 
 	rawMapData := gjson.GetBytes(body, "MapData").String()
@@ -78,4 +58,23 @@ func getMapData(mapID int64) (string, error) {
 	}
 
 	return rawMapData, nil
+}
+
+func fetchMapJSON(fullURL string) ([]byte, error) {
+	resp, err := httpClient.Get(fullURL)
+	if err != nil {
+		return nil, fmt.Errorf("请求失败: %w", err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("状态码异常: %d", resp.StatusCode)
+	}
+
+	body, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return nil, fmt.Errorf("响应读取失败: %w", err)
+	}
+
+	return body, nil
 }
