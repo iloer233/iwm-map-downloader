@@ -32,13 +32,23 @@ func decodeMapData(rawMapData string) ([]byte, error) {
 	return rawXML, nil
 }
 
-func saveMapData(mapData []byte, mapcode string) error {
-	fileName := mapcode + ".map"
-	err := os.WriteFile(fileName, mapData, 0644)
+var errUserCanceled = errors.New("用户已取消")
+
+func iwmMapDir() (string, error) {
+	localAppData := os.Getenv("LOCALAPPDATA")
+	if localAppData == "" {
+		return "", fmt.Errorf("无法获取 %%LOCALAPPDATA%% 环境变量")
+	}
+
+	return filepath.Join(localAppData, "IWM", "maps"), nil
+}
+
+func saveMapData(mapData []byte, savePath string) error {
+	err := os.WriteFile(savePath, mapData, 0644)
 	if err != nil {
 		return err
 	}
-	absPath, err := filepath.Abs(fileName)
+	absPath, err := filepath.Abs(savePath)
 	if err == nil {
 		fmt.Printf("文件已保存至: %s\n", absPath)
 	}
@@ -62,6 +72,39 @@ func run() error {
 	}
 	fmt.Printf("成功获取地图: \"%s\"\n", meta.Name)
 
+	saveDir, err := chooseSaveDir()
+	if err != nil {
+		fmt.Println("选择保存位置失败: ", err)
+		return err
+	}
+	savePath := filepath.Join(saveDir, mapcode+".map")
+
+	fmt.Println("\n即将下载地图:")
+	fmt.Printf("  名称: %s\n", meta.Name)
+	fmt.Printf("  保存到: %s\n", savePath)
+
+	ok, err := promptConfirm("确认下载? [Y/n]: ", true)
+	if err != nil {
+		fmt.Println("确认下载失败: ", err)
+		return err
+	}
+	if !ok {
+		return errUserCanceled
+	}
+
+	if _, err := os.Stat(savePath); err == nil {
+		ok, err = promptConfirm("目标文件已存在, 是否覆盖? [y/N]: ", false)
+		if err != nil {
+			fmt.Println("覆盖确认失败: ", err)
+			return err
+		}
+		if !ok {
+			return errUserCanceled
+		}
+	} else if !os.IsNotExist(err) {
+		return fmt.Errorf("检查目标文件失败: %w", err)
+	}
+
 	fmt.Println("正在拉取地图数据...")
 	rawMapdata, err := getMapData(meta.ID)
 	if err != nil {
@@ -76,7 +119,7 @@ func run() error {
 	}
 
 	fmt.Println("正在保存文件...")
-	err = saveMapData(mapData, mapcode)
+	err = saveMapData(mapData, savePath)
 	if err != nil {
 		fmt.Println("地图保存失败: ", err)
 		return err
@@ -101,6 +144,10 @@ func main() {
 		if errors.Is(err, io.EOF) {
 			fmt.Println("\n程序已结束")
 			return
+		}
+		if errors.Is(err, errUserCanceled) {
+			fmt.Println("\n已取消下载")
+			break
 		}
 		fmt.Println("请重新输入! ")
 	}
