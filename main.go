@@ -133,7 +133,7 @@ func run() error {
 
 func main() {
 	fmt.Println("==================================")
-	fmt.Println("       IWM 地图下载器 v1.0")
+	fmt.Println("       IWM 地图下载器 v1.1.0")
 	fmt.Println("==================================")
 
 	for {
