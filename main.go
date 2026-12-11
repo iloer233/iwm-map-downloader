@@ -72,14 +72,9 @@ func run() error {
 	}
 	fmt.Printf("成功获取地图: \"%s\"\n", meta.Name)
 
-	saveDir, err := chooseSaveDir()
-	if err != nil {
-		fmt.Println("选择保存位置失败: ", err)
-		return err
-	}
-	savePath := filepath.Join(saveDir, mapcode+".map")
+	savePath := filepath.Join(mapcode + ".png")
 
-	fmt.Println("\n即将下载地图:")
+	fmt.Println("\n即将下载封面:")
 	fmt.Printf("  名称: %s\n", meta.Name)
 	fmt.Printf("  保存到: %s\n", savePath)
 
@@ -106,34 +101,28 @@ func run() error {
 	}
 
 	fmt.Println("正在拉取地图数据...")
-	rawMapdata, err := getMapData(meta.ID)
+	MapCover, err := getMapCover(meta.ID)
 	if err != nil {
 		fmt.Println("MapData获取失败: ", err)
 		return err
 	}
 
-	mapData, err := decodeMapData(rawMapdata)
-	if err != nil {
-		fmt.Println("地图解码失败: ", err)
-		return err
-	}
-
 	fmt.Println("正在保存文件...")
-	err = saveMapData(mapData, savePath)
+	err = saveMapData(MapCover, savePath)
 	if err != nil {
-		fmt.Println("地图保存失败: ", err)
+		fmt.Println("封面保存失败: ", err)
 		return err
 	}
 
 	fmt.Println("\n==================================")
-	fmt.Printf("\n地图 %s 下载完成! \n", meta.Name)
+	fmt.Printf("\n封面 %s 下载完成! \n", meta.Name)
 
 	return nil
 }
 
 func main() {
 	fmt.Println("==================================")
-	fmt.Println("       IWM 地图下载器 v1.1.0")
+	fmt.Println("       IWM 封面下载器 (基于地图下载器 v1.1.0)")
 	fmt.Println("==================================")
 
 	for {
